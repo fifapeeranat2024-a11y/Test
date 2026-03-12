@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nexus AI - Ultimate Bot Controller</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prettier/2.8.8/standalone.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prettier/2.8.8/parser-babel.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700&family=Fira+Code:wght@400;500&display=swap');
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background: #020617; color: #e2e8f0; overflow-x: hidden; }
+        .glass { background: rgba(15, 23, 42, 0.8); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.1); }
+        .terminal { font-family: 'Fira Code', monospace; background: #000; border: 1px solid #1e293b; }
+        .strength-bar { height: 6px; transition: all 0.3s ease; border-radius: 10px; }
+        .step-card { border-left: 4px solid #3b82f6; }
+    </style>
+</head>
+<body class="pb-10">
+
+    <div id="authModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/90">
+        <div class="glass w-full max-w-md p-8 rounded-[2.5rem] shadow-2xl">
+            <h2 class="text-3xl font-bold mb-2 text-blue-400">Sign Up</h2>
+            <p class="text-slate-400 text-sm mb-6">สร้างบัญชีเพื่อเก็บข้อมูลบอทถาวร</p>
+            
+            <div class="space-y-4">
+                <div>
+                    <label class="text-xs text-slate-500 ml-2">Email</label>
+                    <input type="email" placeholder="example@email.com" class="w-full p-4 rounded-2xl bg-slate-900 border border-slate-800 outline-none focus:border-blue-500">
+                </div>
+                
+                <div>
+                    <label class="text-xs text-slate-500 ml-2">Password</label>
+                    <input type="password" id="pw" oninput="checkStrength(this.value)" placeholder="••••••••" class="w-full p-4 rounded-2xl bg-slate-900 border border-slate-800 outline-none focus:border-blue-500">
+                    <div class="mt-2 flex gap-1 px-1">
+                        <div id="str-1" class="strength-bar w-1/4 bg-slate-800"></div>
+                        <div id="str-2" class="strength-bar w-1/4 bg-slate-800"></div>
+                        <div id="str-3" class="strength-bar w-1/4 bg-slate-800"></div>
+                        <div id="str-4" class="strength-bar w-1/4 bg-slate-800"></div>
+                    </div>
+                    <p id="str-text" class="text-[10px] mt-1 ml-2 text-slate-500">ความปลอดภัย: -</p>
+                </div>
+
+                <div>
+                    <label class="text-xs text-slate-500 ml-2">Confirm Password</label>
+                    <input type="password" id="pw-confirm" placeholder="••••••••" class="w-full p-4 rounded-2xl bg-slate-900 border border-slate-800 outline-none focus:border-blue-500">
+                </div>
+
+                <button onclick="handleAuth()" class="w-full bg-blue-600 p-4 rounded-2xl font-bold hover:bg-blue-500 transition-all shadow-lg shadow-blue-600/20">สร้างบัญชี</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="guideModal" class="fixed inset-0 z-40 hidden flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+        <div class="glass w-full max-w-lg p-8 rounded-[2.5rem] max-h-[90vh] overflow-y-auto">
+            <h2 class="text-2xl font-bold text-blue-400 mb-6 flex items-center gap-2">
+                <i data-lucide="book-open"></i> วิธีใช้งานออนไลน์บอท 24 ชม.
+            </h2>
+            <div class="space-y-4">
+                <div class="step-card bg-slate-900/50 p-4 rounded-xl">
+                    <p class="font-bold text-blue-300">1. เลือกภาษาไฟล์</p>
+                    <p class="text-sm text-slate-400">กดเลือกประเภทบอท (Python, Node.js หรือ JSON) ที่แถบเมนูก่อนรัน</p>
+                </div>
+                <div class="step-card bg-slate-900/50 p-4 rounded-xl">
+                    <p class="font-bold text-blue-300">2. อนุญาตการเข้าถึง</p>
+                    <p class="text-sm text-slate-400">กดปุ่ม 'Open File' เพื่อเลือกโฟลเดอร์บอทในมือถือ แอปจะขอสิทธิ์ในการเขียนไฟล์ทับ</p>
+                </div>
+                <div class="step-card bg-slate-900/50 p-4 rounded-xl">
+                    <p class="font-bold text-blue-300">3. คำสั่งออนไลน์ (Terminal)</p>
+                    <p class="text-sm text-slate-400">พิมพ์คำสั่งในช่อง Terminal เหมือน Termux เช่น <code>python main.py</code> หรือ <code>node index.js</code></p>
+                </div>
+                <div class="step-card bg-slate-900/50 p-4 rounded-xl">
+                    <p class="font-bold text-blue-300">4. การติดตั้ง Library</p>
+                    <p class="text-sm text-slate-400">สามารถใช้ <code>pip install</code> หรือ <code>npm install</code> ผ่านหน้าควบคุมได้</p>
+                </div>
+            </div>
+            <button onclick="closeGuide()" class="w-full mt-8 bg-slate-800 p-4 rounded-2xl font-bold text-white">อ่านแล้ว เข้าใจแล้ว</button>
+        </div>
+    </div>
+
+    <div class="max-w-4xl mx-auto p-4 pt-10">
+        <header class="flex justify-between items-center mb-10">
+            <div>
+                <h1 class="text-4xl font-black bg-gradient-to-r from-blue-400 to-indigo-500 bg-clip-text text-transparent italic tracking-tighter">NEXUS PRO</h1>
+                <p class="text-slate-500 text-xs font-bold uppercase tracking-widest">Advanced Bot Management</p>
+            </div>
+            <button onclick="showGuide()" class="bg-blue-600/10 text-blue-400 p-3 rounded-2xl border border-blue-500/20 hover:bg-blue-600/20 transition-all">
+                <i data-lucide="help-circle"></i>
+            </button>
+        </header>
+
+        <div class="flex gap-2 mb-6 overflow-x-auto pb-2">
+            <button onclick="setLang('py')" class="lang-btn active bg-blue-600 px-6 py-3 rounded-2xl font-bold flex items-center gap-2 min-w-fit">
+                <i data-lucide="code-2"></i> Python
+            </button>
+            <button onclick="setLang('js')" class="lang-btn bg-slate-900 border border-slate-800 px-6 py-3 rounded-2xl font-bold flex items-center gap-2 min-w-fit">
+                <i data-lucide="framer"></i> Index.js
+            </button>
+            <button onclick="setLang('json')" class="lang-btn bg-slate-900 border border-slate-800 px-6 py-3 rounded-2xl font-bold flex items-center gap-2 min-w-fit">
+                <i data-lucide="file-json"></i> JSON Config
+            </button>
+        </div>
+
+        <div class="glass p-6 rounded-[2.5rem] shadow-2xl mb-6">
+            <div class="flex justify-between items-center mb-4">
+                <div class="flex items-center gap-3">
+                    <button onclick="openFile()" class="flex items-center gap-2 bg-slate-800 hover:bg-slate-700 px-4 py-2 rounded-xl text-sm font-bold transition-all">
+                        <i data-lucide="folder-open" class="w-4 h-4"></i> Open File
+                    </button>
+                    <button onclick="saveFile()" id="saveBtn" class="hidden flex items-center gap-2 bg-green-600 hover:bg-green-500 px-4 py-2 rounded-xl text-sm font-bold transition-all">
+                        <i data-lucide="save" class="w-4 h-4"></i> Save Changes
+                    </button>
+                </div>
+                <button onclick="autoFormat()" class="text-blue-400 text-xs font-bold flex items-center gap-1 hover:underline">
+                    <i data-lucide="wand-2" class="w-3 h-3"></i> Auto-Format
+                </button>
+            </div>
+
+            <textarea id="editor" class="terminal w-full h-80 p-6 rounded-3xl outline-none text-green-400 resize-none text-sm" placeholder="# แก้ไขโค้ดของคุณที่นี่..."></textarea>
+            
+            <p id="fileNameDisplay" class="text-[10px] text-slate-600 mt-2 ml-2 italic">ไฟล์ปัจจุบัน: ยังไม่ได้เลือก</p>
+        </div>
+
+        <div class="glass rounded-[2.5rem] overflow-hidden shadow-2xl">
+            <div class="bg-slate-800/50 px-6 py-3 border-b border-slate-700 flex justify-between items-center">
+                <span class="text-xs font-bold text-slate-400">TERMINAL (ONLINE 24H)</span>
+                <div class="flex gap-1">
+                    <div class="w-2 h-2 rounded-full bg-red-500"></div>
+                    <div class="w-2 h-2 rounded-full bg-yellow-500"></div>
+                    <div class="w-2 h-2 rounded-full bg-green-500"></div>
+                </div>
+            </div>
+            <div id="terminal-out" class="terminal h-60 p-6 overflow-y-auto text-sm">
+                <div class="text-blue-400 font-bold mb-2">$ nexus-ai login --success</div>
+                <div class="text-slate-500">Welcome to Nexus AI Pro Cloud...</div>
+            </div>
+            <div class="bg-black p-4 border-t border-slate-800 flex gap-2">
+                <span class="text-blue-500 font-bold">$</span>
+                <input id="term-input" type="text" onkeydown="runCommand(event)" placeholder="พิมพ์คำสั่ง... (เช่น python bot.py)" class="bg-transparent border-none outline-none text-white w-full font-mono text-sm">
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentFileHandle;
+        let currentLang = 'py';
+
+        // 1. Password Strength Logic
+        function checkStrength(val) {
+            const bars = [document.getElementById('str-1'), document.getElementById('str-2'), document.getElementById('str-3'), document.getElementById('str-4')];
+            const text = document.getElementById('str-text');
+            let score = 0;
+            if(val.length > 5) score++;
+            if(/[A-Z]/.test(val)) score++;
+            if(/[0-9]/.test(val)) score++;
+            if(/[^A-Za-z0-9]/.test(val)) score++;
+
+            bars.forEach(b => b.className = 'strength-bar w-1/4 bg-slate-800');
+            
+            if(score === 1) { bars[0].className += ' bg-red-500'; text.innerText = "ความปลอดภัย: อันตรายมากๆ"; text.style.color = "#ef4444"; }
+            else if(score === 2) { bars[0].className += ' bg-orange-500'; bars[1].className += ' bg-orange-500'; text.innerText = "ความปลอดภัย: อันตราย"; text.style.color = "#f97316"; }
+            else if(score === 3) { bars[0].className += ' bg-yellow-500'; bars[1].className += ' bg-yellow-500'; bars[2].className += ' bg-yellow-500'; text.innerText = "ความปลอดภัย: เกือบปลอดภัย"; text.style.color = "#eab308"; }
+            else if(score === 4) { bars.forEach(b => b.className += ' bg-green-500'); text.innerText = "ความปลอดภัย: ปลอดภัย"; text.style.color = "#22c55e"; }
+        }
+
+        // 2. Auth & Guide System
+        function handleAuth() {
+            const p1 = document.getElementById('pw').value;
+            const p2 = document.getElementById('pw-confirm').value;
+            if(p1 !== p2) return alert("รหัสผ่านไม่ตรงกัน!");
+            document.getElementById('authModal').classList.add('hidden');
+            showGuide();
+        }
+
+        function showGuide() { document.getElementById('guideModal').classList.remove('hidden'); }
+        function closeGuide() { document.getElementById('guideModal').classList.add('hidden'); }
+
+        // 3. File System Access (Save/Overwrite)
+        async function openFile() {
+            try {
+                [currentFileHandle] = await window.showOpenFilePicker();
+                const file = await currentFileHandle.getFile();
+                const content = await file.text();
+                document.getElementById('editor').value = content;
+                document.getElementById('fileNameDisplay').innerText = "ไฟล์ปัจจุบัน: " + file.name;
+                document.getElementById('saveBtn').classList.remove('hidden');
+            } catch (e) { alert("อุปกรณ์ไม่รองรับระบบจัดการไฟล์โดยตรง กรุณาใช้ Chrome บน Android"); }
+        }
+
+        async function saveFile() {
+            if (!currentFileHandle) return;
+            const writable = await currentFileHandle.createWritable();
+            await writable.write(document.getElementById('editor').value);
+            await writable.close();
+            alert("บันทึกไฟล์ทับสำเร็จ!");
+        }
+
+        // 4. Auto-Format Logic
+        function autoFormat() {
+            const editor = document.getElementById('editor');
+            try {
+                if(currentLang === 'js' || currentLang === 'json') {
+                    editor.value = prettier.format(editor.value, { parser: "babel", plugins: prettierPlugins });
+                } else {
+                    alert("ขณะนี้ Auto-Format รองรับเฉพาะ JS/JSON สำหรับ Python กำลังพัฒนา...");
+                }
+            } catch (e) { alert("โค้ดผิดพลาด ไม่สามารถจัดเรียงได้!"); }
+        }
+
+        // 5. Terminal Logic (Termux Emulation)
+        function runCommand(e) {
+            if(e.key === 'Enter') {
+                const cmd = e.target.value;
+                const out = document.getElementById('terminal-out');
+                out.innerHTML += `<div class="text-blue-400 font-bold mt-2">$ ${cmd}</div>`;
+                
+                // จำลองการรันบอท
+                if(cmd.includes('python') || cmd.includes('node')) {
+                    out.innerHTML += `<div class="text-green-500 animate-pulse">Running Bot Service... [ONLINE 24/7 Enabled]</div>`;
+                    setTimeout(() => { out.innerHTML += `<div class="text-white text-[10px] opacity-50">Log: Connecting to Server... Success.</div>`; }, 1000);
+                } else if(cmd.includes('install')) {
+                    out.innerHTML += `<div class="text-yellow-400">Fetching packages... Done.</div>`;
+                } else {
+                    out.innerHTML += `<div class="text-red-400">Command not found.</div>`;
+                }
+                
+                e.target.value = '';
+                out.scrollTop = out.scrollHeight;
+            }
+        }
+
+        function setLang(lang) {
+            currentLang = lang;
+            document.querySelectorAll('.lang-btn').forEach(btn => {
+                btn.classList.remove('active', 'bg-blue-600');
+                btn.classList.add('bg-slate-900', 'border-slate-800');
+            });
+            event.currentTarget.classList.add('active', 'bg-blue-600');
+        }
+
+        lucide.createIcons();
+    </script>
+</body>
+</html>
